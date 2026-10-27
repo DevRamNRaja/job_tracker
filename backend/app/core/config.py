@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 
+    @field_validator("jwt_secret")
+    @classmethod
+    def reject_placeholder_secret(cls, v: str) -> str:
+        if v.startswith("change-me"):
+            raise ValueError("JWT_SECRET is still the placeholder; set a real random value")
+        return v
+    
     #Uploads
     max_upload_size_mb: int = 5
 
