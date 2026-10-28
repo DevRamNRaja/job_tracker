@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base
 from app.models.enums import FileType, file_type_enum
 
+
 class CvDocument(Base):
     __tablename__ = "cv_documents"
 
@@ -21,4 +22,3 @@ class CvDocument(Base):
     uploaded_on: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    
