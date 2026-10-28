@@ -5,6 +5,8 @@ only in the mapping below, which register_exception_handlers() applies.
 """
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -19,7 +21,8 @@ class AppError(Exception):
 
 
 class NotFoundError(AppError):
-    default_message = "Resources not found"
+    # Also used when a record belongs to another user, so its existence is not revealed
+    default_message = "Resource not found"
 
 
 class EmailAlreadyRegisteredError(AppError):
@@ -27,10 +30,12 @@ class EmailAlreadyRegisteredError(AppError):
 
 
 class InvalidCredentialsError(AppError):
+    # Same message for "unknown email" and "wrong password", so emails can't be probed
     default_message = "Incorrect Email or Password"
 
 
 class AuthenticationError(AppError):
+    # Missing, invalid, expired or revoked token
     default_message = "Could not validate credentials"
 
 
@@ -58,9 +63,21 @@ async def _app_error_handler(request: Request, exc: Exception) -> JSONResponse:
     headers = (
         {"WWW-Authenticate": "Bearer"} if status_code == status.HTTP_401_UNAUTHORIZED else None
     )
-
+    # Same shape as FastAPI's own errors: {"detail": "..."}
     return JSONResponse(status_code=status_code, content={"detail": exc.message}, headers=headers)
+
+
+async def _validation_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    # FastAPI's default 422 echoes the submitted value ("input") back, which would
+    # include passwords. Keep only where the error is and what is wrong.
+    assert isinstance(exc, RequestValidationError)
+    errors = [{"loc": err["loc"], "msg": err["msg"], "type": err["type"]} for err in exc.errors()]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": jsonable_encoder(errors)},
+    )
 
 
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error_handler)
+    app.add_exception_handler(RequestValidationError, _validation_error_handler)
