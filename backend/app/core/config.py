@@ -4,8 +4,9 @@ from pathlib import Path
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-#backend/ folder (config.py is in backend/app/core/)
+# backend/ folder (config.py is in backend/app/core/)
 BASE_DIR = Path(__file__).resolve().parents[2]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -14,11 +15,11 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    #Database
+    # Database
     database_url: str
     test_database_url: str | None = None
 
-    #Auth
+    # Auth
     jwt_secret: str = Field(min_length=32)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
@@ -29,19 +30,21 @@ class Settings(BaseSettings):
         if v.startswith("change-me"):
             raise ValueError("JWT_SECRET is still the placeholder; set a real random value")
         return v
-    
-    #Uploads
+
+    # Uploads
     max_upload_size_mb: int = 5
 
-    #CORS
+    # CORS
     frontend_url: str = "http://localhost:5173"
 
     @property
     def max_upload_size_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024
 
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
 
-settings = get_settings() 
+
+settings = get_settings()

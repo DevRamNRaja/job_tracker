@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.cv_document import CvDocument
     from app.models.status_history import StatusHistory
 
+
 class JobApplication(Base):
     __tablename__ = "job_applications"
 
@@ -46,7 +47,7 @@ class JobApplication(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         order_by="StatusHistory.changed_on",
-        lazy="raise"
+        lazy="raise",
     )
 
     __table_args__ = (
