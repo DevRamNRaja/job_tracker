@@ -1,0 +1,68 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:18  # same major version as local development
+        env:
+          POSTGRES_USER: jobtracker
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: jobtracker
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jobtracker"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # CI-only values: a throwaway database and a dummy secret, not real credentials
+      DATABASE_URL: postgresql+asyncpg://jobtracker:ci-password@localhost:5432/jobtracker
+      TEST_DATABASE_URL: postgresql+asyncpg://jobtracker:ci-password@localhost:5432/jobtracker_test
+      JWT_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        # --locked: fail if uv.lock is out of date with pyproject.toml
+        run: uv sync --locked
+
+      - name: Check formatting
+        run: uv run ruff format --check app tests
+
+      - name: Lint
+        run: uv run ruff check app tests
+
+      - name: Apply migrations
+        run: uv run alembic upgrade head
+
+      - name: Check models match migrations
+        # fails if a model was changed without a new migration
+        run: uv run alembic check
+
+      - name: Create test database
+        run: PGPASSWORD=ci-password psql -h localhost -U jobtracker -d jobtracker -c "CREATE DATABASE jobtracker_test"
+
+      - name: Run tests
+        run: uv run pytest -v

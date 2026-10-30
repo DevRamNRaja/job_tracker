@@ -30,7 +30,7 @@ dependencies = [
     "apscheduler>=3.10,<4",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "pytest>=8.2",
     "pytest-asyncio>=0.23",
