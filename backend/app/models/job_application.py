@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 class JobApplication(Base):
     __tablename__ = "job_applications"
 
-    job_id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.UUID)
+    job_id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"))
     cv_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("cv_documents.cv_id", ondelete="SET NULL")
