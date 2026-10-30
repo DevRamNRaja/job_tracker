@@ -9,7 +9,7 @@ from app.models.base import Base
 from app.models.enums import ApplicationStatus, application_status_enum
 
 if TYPE_CHECKING:
-    from app.models.cv_document import CvDocument
+    from app.models.cv_document import CVDocument
     from app.models.status_history import StatusHistory
 
 
@@ -41,7 +41,7 @@ class JobApplication(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    cv_document: Mapped["CvDocument | None"] = relationship(lazy="raise")
+    cv_document: Mapped["CVDocument | None"] = relationship(lazy="raise")
     status_history: Mapped[list["StatusHistory"]] = relationship(
         back_populates="application",
         cascade="all, delete-orphan",
