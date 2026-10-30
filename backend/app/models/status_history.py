@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 class StatusHistory(Base):
     __tablename__ = "status_history"
 
-    history_id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.UUID)
+    history_id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     job_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("job_applications.job_id", ondelete="CASCADE"), index=True
     )
