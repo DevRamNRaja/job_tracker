@@ -1,8 +1,34 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Job Tracker API", version="0.1.0")
+from app.core.config import settings
+from app.core.database import engine
+from app.core.exceptions import register_exception_handlers
+from app.routers import auth, health
+
+API_PREFIX = "/api/v1"
 
 
-@app.get("/api/v1/health")
-async def health():
-    return {"status": "ok"}
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    await engine.dispose()  # close database connections on shutdown
+
+
+app = FastAPI(title="Job Tracker API", version="0.1.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.frontend_url],
+    allow_credentials=False,  # token goes in the Authorization header, not cookies
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition"],  # lets the frontend read CV download names
+)
+
+register_exception_handlers(app)
+
+app.include_router(health.router, prefix=API_PREFIX)
+app.include_router(auth.router, prefix=API_PREFIX)

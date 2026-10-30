@@ -21,7 +21,7 @@ class TokenRepository:
             .values(jti=jti, user_id=user_id, expires_on=expires_on)
             .on_conflict_do_nothing(index_elements=[RevokedToken.jti])
         )
-        await self.seesion.execute(stmt)
+        await self.session.execute(stmt)
 
     async def is_revoked(self, jti: uuid.UUID) -> bool:
         result = await self.session.execute(select(RevokedToken.jti).where(RevokedToken.jti == jti))
