@@ -59,7 +59,7 @@ class TokenPayload:
 
 
 def create_access_token(user_id: uuid.UUID) -> AccessToken:
-    jti = uuid.UUID
+    jti = uuid.uuid4()
     expires_at = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
     payload = {"sub": str(user_id), "jti": str(jti), "exp": expires_at}
     token = jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
@@ -75,7 +75,7 @@ def decode_access_token(token: str) -> TokenPayload:
 
     payload = jwt.decode(
         token,
-        settings.jet_secret,
+        settings.jwt_secret,
         algorithms=[settings.jwt_algorithm],
         options={"require": ["sub", "jti", "exp"]},
     )
