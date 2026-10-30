@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.database import engine
 from app.core.exceptions import register_exception_handlers
-from app.routers import auth, health
+from app.routers import auth, cvs, health
 
 API_PREFIX = "/api/v1"
 
@@ -32,3 +32,4 @@ register_exception_handlers(app)
 
 app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(cvs.router, prefix=API_PREFIX)

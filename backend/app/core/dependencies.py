@@ -9,6 +9,7 @@ from app.core.database import AsyncSessionLocal
 from app.core.exceptions import AuthenticationError
 from app.models import User
 from app.services.auth_service import AuthenticatedUser, AuthService
+from app.services.cv_service import CVService
 
 # auto_error=False: a missing header goes through our own 401 (same shape as other errors)
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -47,3 +48,10 @@ async def get_current_user(authenticated: Authenticated) -> User:
 
 # Use this in every protected endpoint: `user: CurrentUser`
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_cv_service(session: DbSession) -> CVService:
+    return CVService(session)
+
+
+CVServiceDep = Annotated[CVService, Depends(get_cv_service)]
