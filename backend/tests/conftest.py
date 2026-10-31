@@ -74,11 +74,26 @@ async def login(client: httpx.AsyncClient, email: str = "ram@mail.com") -> str:
     response = await client.post("/auth/login", json={"email": email, "password": PASSWORD})
     assert response.status_code == 200, response.text
     return response.json()["access_token"]
-
-
-@pytest.fixture
-async def auth_headers(client: httpx.AsyncClient) -> dict[str, str]:
     """A registered, logged-in user. Use in any test that needs authentication."""
     await register(client)
     token = await login(client)
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def make_auth_headers(client: httpx.AsyncClient):
+    """Factory: register + log in any user. Use when a test needs a second user."""
+
+    async def _make(email: str) -> dict[str, str]:
+        response = await register(client, email)
+        assert response.status_code == 201, response.text
+        token = await login(client, email)
+        return {"Authorization": f"Bearer {token}"}
+
+    return _make
+
+
+@pytest.fixture
+async def auth_headers(make_auth_headers) -> dict[str, str]:
+    """A registered, logged-in user. Use in any test that needs authentication."""
+    return await make_auth_headers("ram@mail.com")
