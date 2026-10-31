@@ -12,6 +12,9 @@ if TYPE_CHECKING:
     from app.models.cv_document import CVDocument
     from app.models.status_history import StatusHistory
 
+SHORT_TEXT_MAX_LENGTH = 200
+JOB_URL_MAX_LENGTH = 2048
+
 
 class JobApplication(Base):
     __tablename__ = "job_applications"
@@ -21,10 +24,10 @@ class JobApplication(Base):
     cv_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("cv_documents.cv_id", ondelete="SET NULL")
     )
-    company: Mapped[str] = mapped_column(String(200))
-    job_title: Mapped[str] = mapped_column(String(200))
-    job_url: Mapped[str | None] = mapped_column(String(2048))
-    location: Mapped[str | None] = mapped_column(String(200))
+    company: Mapped[str] = mapped_column(String(SHORT_TEXT_MAX_LENGTH))
+    job_title: Mapped[str] = mapped_column(String(SHORT_TEXT_MAX_LENGTH))
+    job_url: Mapped[str | None] = mapped_column(String(JOB_URL_MAX_LENGTH))
+    location: Mapped[str | None] = mapped_column(String(SHORT_TEXT_MAX_LENGTH))
     description: Mapped[str | None] = mapped_column(Text)
 
     status: Mapped[ApplicationStatus] = mapped_column(
