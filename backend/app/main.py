@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.database import engine
 from app.core.exceptions import register_exception_handlers
+from app.jobs.scheduler import create_scheduler
 from app.routers import applications, auth, cvs, health
 
 API_PREFIX = "/api/v1"
@@ -13,8 +14,11 @@ API_PREFIX = "/api/v1"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    scheduler = create_scheduler()
+    scheduler.start()  # must start inside the running event loop
     yield
-    await engine.dispose()  # close database connections on shutdown
+    scheduler.shutdown(wait=False)  # stop jobs first, then close DB connections
+    await engine.dispose()
 
 
 app = FastAPI(title="Job Tracker API", version="0.1.0", lifespan=lifespan)
