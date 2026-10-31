@@ -5,6 +5,7 @@ import zipfile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
+    CVLimitReachedError,
     FileTooLargeError,
     NotFoundError,
     UnsupportedFileTypeError,
@@ -14,6 +15,7 @@ from app.repositories.cv_repository import CVRepository
 
 MAX_CV_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_CV_NAME_LENGTH = 255
+MAX_CVS_PER_USER = 15
 
 _PDF_MAGIC = b"%PDF-"
 _ZIP_MAGIC = b"PK\x03\x04"
@@ -65,6 +67,9 @@ class CVService:
         if len(data) > MAX_CV_BYTES:
             raise FileTooLargeError()
         file_type = detect_file_type(data)
+
+        if await self.repo.count_for_user(user_id) >= MAX_CVS_PER_USER:
+            raise CVLimitReachedError(f"You can store at most {MAX_CVS_PER_USER} CVs")
 
         cv = CVDocument(
             user_id=user_id,

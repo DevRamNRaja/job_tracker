@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
@@ -43,3 +43,7 @@ class CVRepository:
         stmt = delete(CVDocument).where(CVDocument.cv_id == cv_id, CVDocument.user_id == user_id)
         result = await self.session.execute(stmt)
         return result.rowcount > 0
+
+    async def count_for_user(self, user_id: uuid.UUID) -> int:
+        stmt = select(func.count()).select_from(CVDocument).where(CVDocument.user_id == user_id)
+        return await self.session.scalar(stmt)

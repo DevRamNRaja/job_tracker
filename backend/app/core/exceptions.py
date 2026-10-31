@@ -47,6 +47,10 @@ class UnsupportedFileTypeError(AppError):
     default_message = "Only PDF and DOCX files are allowed"
 
 
+class CVLimitReachedError(AppError):
+    default_message = "CV limit reached"
+
+
 _STATUS_CODES: dict[type[AppError], int] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
     EmailAlreadyRegisteredError: status.HTTP_409_CONFLICT,
@@ -54,6 +58,7 @@ _STATUS_CODES: dict[type[AppError], int] = {
     AuthenticationError: status.HTTP_401_UNAUTHORIZED,
     FileTooLargeError: status.HTTP_413_CONTENT_TOO_LARGE,
     UnsupportedFileTypeError: status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    CVLimitReachedError: status.HTTP_409_CONFLICT,
 }
 
 
