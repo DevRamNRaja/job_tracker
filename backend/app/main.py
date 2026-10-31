@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -10,6 +11,13 @@ from app.jobs.scheduler import create_scheduler
 from app.routers import applications, auth, cvs, health
 
 API_PREFIX = "/api/v1"
+
+
+logging.basicConfig(
+    level=settings.log_level, format="%(asctime)s %(levelname)-8s %(name)s: %(message)s"
+)
+# APScheduler logs every single run at INFO: keep only its warnings and errors.
+logging.getLogger("apscheduler").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
