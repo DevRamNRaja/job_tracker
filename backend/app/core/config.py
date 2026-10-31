@@ -31,15 +31,8 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SECRET is still the placeholder; set a real random value")
         return v
 
-    # Uploads
-    max_upload_size_mb: int = 5
-
     # CORS
     frontend_url: str = "http://localhost:5173"
-
-    @property
-    def max_upload_size_bytes(self) -> int:
-        return self.max_upload_size_mb * 1024 * 1024
 
 
 @lru_cache
