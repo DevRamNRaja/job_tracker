@@ -3,9 +3,9 @@ name: Backend CI
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "frontend/openapi.json", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "frontend/openapi.json", ".github/workflows/backend.yml"]
 
 jobs:
   test:
@@ -49,10 +49,16 @@ jobs:
         run: uv sync --locked
 
       - name: Check formatting
-        run: uv run ruff format --check app tests
+        run: uv run ruff format --check app tests scripts
 
       - name: Lint
-        run: uv run ruff check app tests
+        run: uv run ruff check app tests scripts
+
+      - name: Check OpenAPI schema is up to date
+        # fails if the API changed but frontend/openapi.json was not regenerated
+        run: |
+          uv run python -m scripts.export_openapi
+          git diff --exit-code -- ../frontend/openapi.json
 
       - name: Apply migrations
         run: uv run alembic upgrade head

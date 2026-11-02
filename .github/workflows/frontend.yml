@@ -30,6 +30,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check generated API types are up to date
+        # fails if openapi.json changed but src/api/schema.d.ts was not regenerated
+        run: |
+          npm run gen:api
+          git diff --exit-code -- src/api/schema.d.ts
+
       - name: Format check
         run: npm run format:check
 
