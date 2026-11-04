@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
 import { api, setUnauthorizedHandler, unwrap } from '../api/client'
 import { clearToken, getToken, setToken, subscribeToTokenChanges } from '../api/token'
-import { AuthContext, type AuthState } from './AuthContext'
+import { AuthContext, type AuthState, type RegisterRequest } from './AuthContext'
 
 const ME_QUERY_KEY = ['auth', 'me'] as const
 
@@ -64,6 +64,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  const register = useCallback(
+    async (input: RegisterRequest) => {
+      // The backend answers with the new user, not a token, so log in right after.
+      unwrap(await api.POST('/api/v1/auth/register', { body: input }))
+      await login(input.email, input.password)
+    },
+    [login],
+  )
+
   const logout = useCallback(async () => {
     try {
       // Revoke the token on the server, so a copied token stops working too.
@@ -92,5 +101,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     state = { status: 'loading' }
   }
 
-  return <AuthContext value={{ state, login, logout }}>{children}</AuthContext>
+  return <AuthContext value={{ state, login, register, logout }}>{children}</AuthContext>
 }
