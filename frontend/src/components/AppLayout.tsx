@@ -9,7 +9,12 @@ export function AppLayout() {
 
   async function handleLogout() {
     setLoggingOut(true)
-    await logout() // never throws; the app then shows the login page
+    try {
+      await logout() // never throws; the app then shows the login page
+    } finally {
+      // This layout stays mounted across logout and the next login, so reset the state.
+      setLoggingOut(false)
+    }
   }
 
   return (
