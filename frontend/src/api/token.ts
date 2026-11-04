@@ -4,7 +4,7 @@
 // Every access is wrapped in try/catch: storage can be blocked (privacy settings, some
 // private windows) and then throws. The app must still work, just without surviving reloads.
 
-const TOKEN_KEY = 'jobtracker.accessToken'
+export const TOKEN_KEY = 'jobtracker.accessToken'
 
 export function getToken(): string | null {
   try {
@@ -28,4 +28,20 @@ export function clearToken(): void {
   } catch {
     // Storage blocked: there is no stored token to remove.
   }
+}
+
+/**
+ * Calls back when ANOTHER tab logs in or out. Browsers fire the "storage" event only in the
+ * other tabs, never in the tab that made the change. Returns an unsubscribe function, ready
+ * to be returned from useEffect.
+ */
+export function subscribeToTokenChanges(callback: (token: string | null) => void): () => void {
+  function handleStorage(event: StorageEvent) {
+    // key === null means the whole storage was cleared
+    if (event.key === TOKEN_KEY || event.key === null) {
+      callback(getToken())
+    }
+  }
+  window.addEventListener('storage', handleStorage)
+  return () => window.removeEventListener('storage', handleStorage)
 }
