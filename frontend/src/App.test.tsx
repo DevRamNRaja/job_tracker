@@ -175,6 +175,27 @@ describe('authentication', () => {
     expect(screen.queryByText(/session has ended/)).not.toBeInTheDocument()
   })
 
+  it('can log out again after logging back in, without a page reload', async () => {
+    setToken('stored-token')
+    fakeBackend({
+      'GET /api/v1/auth/me': () => json(200, USER),
+      'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
+      'POST /api/v1/auth/login': () =>
+        json(200, { access_token: 'new-token', token_type: 'bearer', expires_in: 3600 }),
+    })
+    const user = userEvent.setup()
+    renderApp('/')
+
+    await user.click(await screen.findByRole('button', { name: 'Log out' }))
+    await user.type(await screen.findByLabelText('Email'), 'ram@mail.com')
+    await user.type(screen.getByLabelText('Password'), 'Secret-Password-1')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await welcomeHeading()
+
+    // The layout stays mounted across logout and login, so its button state must reset.
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeEnabled()
+  })
+
   it('logs out locally even when the server cannot be reached', async () => {
     setToken('stored-token')
     fakeBackend({
