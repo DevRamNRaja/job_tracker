@@ -4,7 +4,13 @@ import pytest
 from pydantic import ValidationError
 
 from app.models import ApplicationStatus
-from app.schemas.application import ApplicationCreate, ApplicationUpdate, StatusChange
+from app.models.job_application import JOB_URL_MAX_LENGTH
+from app.schemas.application import (
+    DESCRIPTION_MAX_LENGTH,
+    ApplicationCreate,
+    ApplicationUpdate,
+    StatusChange,
+)
 
 BASE = {"company": "SAP", "job_title": "ABAP Developer"}
 
@@ -43,9 +49,56 @@ def test_update_rejects_null_company_but_allows_missing():
     assert ApplicationUpdate(notes="x").model_dump(exclude_unset=True) == {"notes": "x"}
 
 
+def test_update_rejects_null_job_title():
+    # Without this check, null reaches the NOT NULL column and the API answers 500.
+    with pytest.raises(ValidationError):
+        ApplicationUpdate(job_title=None)
+
+
 def test_update_rejects_status():
     with pytest.raises(ValidationError):
         ApplicationUpdate(status="APPLIED")
+
+
+# --- update uses the same URL rules as create --------------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["javascript:alert(1)", "ftp://example.com", "example.com"],
+    ids=["javascript", "ftp", "no-scheme"],
+)
+def test_update_rejects_non_http_urls(url: str):
+    with pytest.raises(ValidationError):
+        ApplicationUpdate(job_url=url)
+
+
+def test_update_allows_long_url_up_to_the_column_limit():
+    # Real job links (LinkedIn with tracking parameters) are often longer than 200 chars.
+    prefix = "https://example.com/"
+    url = prefix + "a" * (JOB_URL_MAX_LENGTH - len(prefix))
+    assert ApplicationUpdate(job_url=url).job_url == url
+    with pytest.raises(ValidationError):
+        ApplicationUpdate(job_url=url + "a")
+
+
+def test_update_can_clear_the_url():
+    assert ApplicationUpdate(job_url=None).model_dump(exclude_unset=True) == {"job_url": None}
+
+
+# --- description limit ----------------------------------------------------------
+
+
+@pytest.mark.parametrize("schema", [ApplicationCreate, ApplicationUpdate])
+def test_description_allows_a_full_job_posting(schema: type[ApplicationCreate | ApplicationUpdate]):
+    # Pasted job descriptions are often 3,000-8,000 chars; the limit is far above that.
+    fields = BASE if schema is ApplicationCreate else {}
+    assert schema(**fields, description="x" * DESCRIPTION_MAX_LENGTH)
+    with pytest.raises(ValidationError):
+        schema(**fields, description="x" * (DESCRIPTION_MAX_LENGTH + 1))
+
+
+# --- status changes ----------------------------------------------------------------
 
 
 def test_applied_requires_date():

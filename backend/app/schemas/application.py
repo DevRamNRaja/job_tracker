@@ -43,7 +43,7 @@ JobUrl = Annotated[
     StringConstraints(strip_whitespace=True, max_length=JOB_URL_MAX_LENGTH),
     AfterValidator(_check_url),
 ]
-Description = Annotated[str, Field(max_length=JOB_URL_MAX_LENGTH)]
+Description = Annotated[str, Field(max_length=DESCRIPTION_MAX_LENGTH)]
 Notes = Annotated[str, Field(max_length=NOTES_MAX_LENGTH)]
 
 
@@ -74,7 +74,7 @@ class ApplicationUpdate(BaseModel):
 
     company: RequiredText | None = None
     job_title: RequiredText | None = None
-    job_url: RequiredText | None = None
+    job_url: JobUrl | None = None
     location: OptionalText | None = None
     description: Description | None = None
     notes: Notes | None = None
@@ -88,7 +88,7 @@ class ApplicationUpdate(BaseModel):
         for name in ("company", "job_title"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be null")
-            return self
+        return self
 
 
 class StatusChange(BaseModel):
