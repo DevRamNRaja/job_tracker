@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react'
 import type { components } from '../api/schema'
 
 export type User = components['schemas']['UserOut']
+export type RegisterRequest = components['schemas']['RegisterRequest']
 
 /**
  * One value instead of several booleans, so impossible combinations
@@ -18,6 +19,8 @@ export interface AuthContextValue {
   state: AuthState
   /** Throws ApiError on failure (e.g. wrong password), so the form can show the message. */
   login: (email: string, password: string) => Promise<void>
+  /** Creates the account, then logs in. Throws ApiError (e.g. 409 email already registered). */
+  register: (input: RegisterRequest) => Promise<void>
   /** Never throws: the user is logged out locally even if the server is unreachable. */
   logout: () => Promise<void>
 }

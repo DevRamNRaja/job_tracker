@@ -245,3 +245,180 @@ describe('authentication', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
   })
 })
+
+describe('login form', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('checks for empty fields in the browser, without calling the API', async () => {
+    const fetchMock = fakeBackend({})
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.click(await screen.findByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByText('Enter your email')).toBeInTheDocument()
+    expect(screen.getByText('Enter your password')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('shows a server field error under its input', async () => {
+    fakeBackend({
+      'POST /api/v1/auth/login': () =>
+        json(422, {
+          detail: [
+            {
+              loc: ['body', 'email'],
+              msg: 'value is not a valid email address',
+              type: 'value_error',
+            },
+          ],
+        }),
+    })
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.type(await screen.findByLabelText('Email'), 'ram@localhost')
+    await user.type(screen.getByLabelText('Password'), 'whatever')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByText('value is not a valid email address')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('links to the register page', async () => {
+    fakeBackend({})
+    const user = userEvent.setup()
+    renderApp('/login')
+
+    await user.click(await screen.findByRole('link', { name: 'Create one' }))
+
+    expect(await screen.findByRole('heading', { name: 'Create account' })).toBeInTheDocument()
+  })
+})
+
+describe('registration', () => {
+  const STRONG = 'Secret-Password-1'
+
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  async function fillRegisterForm(values: { password?: string; confirm?: string } = {}) {
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Email'), ' ram@mail.com ')
+    await user.type(screen.getByLabelText('Display name'), '  Ram  ')
+    await user.type(screen.getByLabelText('Password'), values.password ?? STRONG)
+    await user.type(screen.getByLabelText('Confirm password'), values.confirm ?? STRONG)
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+  }
+
+  it('creates the account, logs in and shows the start page', async () => {
+    let registerBody: unknown
+    let loginBody: unknown
+    fakeBackend({
+      'POST /api/v1/auth/register': async (request) => {
+        registerBody = await request.json()
+        return json(201, USER)
+      },
+      'POST /api/v1/auth/login': async (request) => {
+        loginBody = await request.json()
+        return json(200, { access_token: 'new-token', token_type: 'bearer', expires_in: 3600 })
+      },
+      'GET /api/v1/auth/me': () => json(200, USER),
+    })
+    renderApp('/register')
+
+    await fillRegisterForm()
+
+    expect(await welcomeHeading()).toBeInTheDocument()
+    // Trimmed, and the confirmation field is never sent.
+    expect(registerBody).toEqual({ email: 'ram@mail.com', user_name: 'Ram', password: STRONG })
+    expect(loginBody).toEqual({ email: 'ram@mail.com', password: STRONG })
+    expect(getToken()).toBe('new-token')
+  })
+
+  it('shows the password rules live while typing', async () => {
+    fakeBackend({})
+    const user = userEvent.setup()
+    renderApp('/register')
+
+    const checklist = await screen.findByRole('list', { name: 'Password requirements' })
+    expect(checklist).toHaveTextContent('a number (missing)')
+
+    await user.type(screen.getByLabelText('Password'), 'abc1')
+
+    expect(checklist).toHaveTextContent('a number (done)')
+    expect(checklist).toHaveTextContent('an uppercase letter (missing)')
+  })
+
+  it('blocks a weak password and a mismatch in the browser', async () => {
+    const fetchMock = fakeBackend({})
+    renderApp('/register')
+
+    await fillRegisterForm({ password: 'abc', confirm: 'abd' })
+
+    expect(
+      await screen.findByText(
+        'Password must contain at least 10 characters, an uppercase letter, a number, a special character',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Passwords do not match')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('shows "already registered" under the email field', async () => {
+    fakeBackend({
+      'POST /api/v1/auth/register': () => json(409, { detail: 'Email already registered' }),
+    })
+    renderApp('/register')
+
+    await fillRegisterForm()
+
+    expect(await screen.findByText('Email already registered')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
+    expect(getToken()).toBeNull()
+  })
+
+  it('shows a server password error under the password field', async () => {
+    fakeBackend({
+      'POST /api/v1/auth/register': () =>
+        json(422, {
+          detail: [
+            {
+              loc: ['body', 'password'],
+              msg: 'Value error, Password must contain a special character',
+              type: 'value_error',
+            },
+          ],
+        }),
+    })
+    renderApp('/register')
+
+    await fillRegisterForm()
+
+    expect(await screen.findByText('Password must contain a special character')).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('links back to the login page', async () => {
+    fakeBackend({})
+    const user = userEvent.setup()
+    renderApp('/register')
+
+    await user.click(await screen.findByRole('link', { name: 'Log in' }))
+
+    expect(await loginHeading()).toBeInTheDocument()
+  })
+})

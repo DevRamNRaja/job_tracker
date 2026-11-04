@@ -1,42 +1,37 @@
-import { useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { Link, Navigate } from 'react-router'
 
-import { ApiError, UNKNOWN_ERROR_MESSAGE } from '../api/errors'
 import { useAuth } from '../auth/AuthContext'
+import { loginSchema } from '../auth/validation'
+import { FormField } from '../components/FormField'
+import { applyServerErrors } from '../forms/applyServerErrors'
 
-interface FormError {
-  message: string
-  details: string[]
-}
-
-// PR 3b replaces this simple form with React Hook Form + Zod and adds the register page.
 export function LoginPage() {
   const { state, login } = useAuth()
-  const [error, setError] = useState<FormError | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } })
 
   // Logged in, or checking a stored token: the protected pages handle loading and errors.
   if (state.status !== 'anonymous') {
     return <Navigate to="/" replace />
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    setError(null)
-    setSubmitting(true)
+  const onSubmit = handleSubmit(async ({ email, password }) => {
+    setFormError(null)
     try {
-      await login(String(form.get('email')), String(form.get('password')))
+      await login(email, password)
       // Success: the auth state changes and the redirect above takes over.
-    } catch (caught) {
-      setError(
-        caught instanceof ApiError
-          ? { message: caught.message, details: caught.fieldErrors.map((f) => f.message) }
-          : { message: UNKNOWN_ERROR_MESSAGE, details: [] },
-      )
-      setSubmitting(false)
+    } catch (error) {
+      setFormError(applyServerErrors(error, setError, ['email', 'password']))
     }
-  }
+  })
 
   return (
     <div className="row justify-content-center">
@@ -48,51 +43,38 @@ export function LoginPage() {
             Your session has ended. Please log in again.
           </div>
         )}
-
-        {error && (
+        {formError && (
           <div className="alert alert-danger" role="alert">
-            {error.message}
-            {error.details.length > 0 && (
-              <ul className="mb-0 mt-2">
-                {error.details.map((detail) => (
-                  <li key={detail}>{detail}</li>
-                ))}
-              </ul>
-            )}
+            {formError}
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
-          <div className="mb-3">
-            <label htmlFor="email" className="form-label">
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              className="form-control"
-              autoComplete="email"
-              required
-            />
-          </div>
-          <div className="mb-4">
-            <label htmlFor="password" className="form-label">
-              Password
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              className="form-control"
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <button type="submit" className="btn btn-primary w-100" disabled={submitting}>
-            {submitting ? 'Logging in…' : 'Log in'}
+        {/* noValidate: our own messages instead of the browser's popups */}
+        <form onSubmit={onSubmit} noValidate>
+          <FormField
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            registration={register('email')}
+            error={errors.email?.message}
+          />
+          <FormField
+            id="password"
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            registration={register('password')}
+            error={errors.password?.message}
+          />
+          <button type="submit" className="btn btn-primary w-100 mt-2" disabled={isSubmitting}>
+            {isSubmitting ? 'Logging in…' : 'Log in'}
           </button>
         </form>
+
+        <p className="mt-4 text-center">
+          No account yet? <Link to="/register">Create one</Link>
+        </p>
       </div>
     </div>
   )
