@@ -1,15 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 
 import { useAuth } from '../auth/AuthContext'
+import { getRedirectTarget } from '../auth/redirect'
 import { loginSchema } from '../auth/validation'
 import { FormField } from '../components/FormField'
 import { applyServerErrors } from '../forms/applyServerErrors'
 
 export function LoginPage() {
   const { state, login } = useAuth()
+  const location = useLocation()
   const [formError, setFormError] = useState<string | null>(null)
   const {
     register,
@@ -20,7 +22,7 @@ export function LoginPage() {
 
   // Logged in, or checking a stored token: the protected pages handle loading and errors.
   if (state.status !== 'anonymous') {
-    return <Navigate to="/" replace />
+    return <Navigate to={getRedirectTarget(location.state)} replace />
   }
 
   const onSubmit = handleSubmit(async ({ email, password }) => {

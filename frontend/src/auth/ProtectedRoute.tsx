@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { useAuth } from './AuthContext'
@@ -6,6 +6,7 @@ import { useAuth } from './AuthContext'
 /** Wraps every page that needs a logged-in user. */
 export function ProtectedRoute() {
   const { state } = useAuth()
+  const location = useLocation()
 
   switch (state.status) {
     case 'loading':
@@ -20,7 +21,8 @@ export function ProtectedRoute() {
         </div>
       )
     case 'anonymous':
-      return <Navigate to="/login" replace />
+      // Remember the page (with its filters) to come back after login.
+      return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
     case 'authenticated':
       return <Outlet />
   }

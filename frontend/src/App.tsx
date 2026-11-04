@@ -1,8 +1,8 @@
 import { Route, Routes } from 'react-router'
 
+import { ApplicationsPage } from './applications/ApplicationsPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
-import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -14,7 +14,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<ApplicationsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
