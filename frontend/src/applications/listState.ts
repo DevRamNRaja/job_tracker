@@ -80,3 +80,21 @@ export function toApiQuery(state: ListState): ListQuery {
     offset: (state.page - 1) * PAGE_SIZE,
   }
 }
+
+/**
+ * Path back to the list, with the filters the user came from. The list passes its search
+ * string in the link state; anything else (direct visit, odd values) returns to the plain list.
+ */
+export function listPathFrom(locationState: unknown): string {
+  if (
+    typeof locationState === 'object' &&
+    locationState !== null &&
+    'listSearch' in locationState
+  ) {
+    const { listSearch } = locationState
+    if (typeof listSearch === 'string' && listSearch.startsWith('?')) {
+      return `/${listSearch}`
+    }
+  }
+  return '/'
+}

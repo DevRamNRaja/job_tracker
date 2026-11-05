@@ -1,9 +1,9 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '../api/client'
 import { toApiQuery, type ListState } from './listState'
 
-/** Every applications query starts with this key, so PR 4b can refresh them all at once. */
+/** Every applications query starts with this key, so changes can refresh them all at once. */
 export const APPLICATIONS_KEY = ['applications'] as const
 
 export function useApplicationList(state: ListState) {
@@ -15,5 +15,36 @@ export function useApplicationList(state: ListState) {
       unwrap(await api.GET('/api/v1/applications', { params: { query }, signal })),
     // Keep showing the current page while the next one loads, instead of a spinner flash.
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useApplicationDetail(jobId: string) {
+  return useQuery({
+    queryKey: [...APPLICATIONS_KEY, 'detail', jobId],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET('/api/v1/applications/{job_id}', {
+          params: { path: { job_id: jobId } },
+          signal,
+        }),
+      ),
+  })
+}
+
+export function useDeleteApplication() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (jobId: string) => {
+      const result = await api.DELETE('/api/v1/applications/{job_id}', {
+        params: { path: { job_id: jobId } },
+      })
+      // Already gone (e.g. deleted in another tab): the end result is the same, so no error.
+      if (result.response.status === 404) return
+      unwrap(result)
+    },
+    onSuccess: () =>
+      // Mark every applications query as outdated without refetching now: the detail page is
+      // still on screen and would refetch a deleted record. The list reloads when it opens.
+      queryClient.invalidateQueries({ queryKey: APPLICATIONS_KEY, refetchType: 'none' }),
   })
 }

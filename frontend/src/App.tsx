@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 
+import { ApplicationDetailPage } from './applications/ApplicationDetailPage'
 import { ApplicationsPage } from './applications/ApplicationsPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
@@ -15,6 +16,7 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<ApplicationsPage />} />
+          <Route path="/applications/:jobId" element={<ApplicationDetailPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

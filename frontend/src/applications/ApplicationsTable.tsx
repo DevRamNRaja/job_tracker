@@ -1,10 +1,18 @@
+import { Link } from 'react-router'
+
 import type { components } from '../api/schema'
 import { EMPTY, formatDate, formatDateTime, safeExternalUrl } from './format'
 import { StatusBadge } from './StatusBadge'
 
 type ApplicationSummary = components['schemas']['ApplicationSummary']
 
-export function ApplicationsTable({ items }: { items: ApplicationSummary[] }) {
+interface ApplicationsTableProps {
+  items: ApplicationSummary[]
+  /** The list's current search string, so the detail page can link back to the same view. */
+  listSearch: string
+}
+
+export function ApplicationsTable({ items, listSearch }: ApplicationsTableProps) {
   return (
     <div className="table-responsive">
       <table className="table table-hover align-middle">
@@ -24,7 +32,11 @@ export function ApplicationsTable({ items }: { items: ApplicationSummary[] }) {
             const url = safeExternalUrl(application.job_url)
             return (
               <tr key={application.job_id}>
-                <td className="fw-semibold">{application.company}</td>
+                <td className="fw-semibold">
+                  <Link to={`/applications/${application.job_id}`} state={{ listSearch }}>
+                    {application.company}
+                  </Link>
+                </td>
                 <td>
                   {url ? (
                     // noopener noreferrer: the job site gets no access to this tab.

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { readListState, toApiQuery, writeListState, type ListState } from './listState'
+import {
+  listPathFrom,
+  readListState,
+  toApiQuery,
+  writeListState,
+  type ListState,
+} from './listState'
 
 const DEFAULTS: ListState = { status: null, search: '', sort: 'newest', page: 1 }
 
@@ -64,5 +70,17 @@ describe('toApiQuery', () => {
       order: 'asc',
       offset: 40,
     })
+  })
+})
+
+describe('listPathFrom', () => {
+  it('returns to the list with the filters the user came from', () => {
+    expect(listPathFrom({ listSearch: '?status=APPLIED&page=2' })).toBe('/?status=APPLIED&page=2')
+  })
+
+  it('returns to the plain list without usable state', () => {
+    expect(listPathFrom(null)).toBe('/')
+    expect(listPathFrom({ listSearch: '' })).toBe('/')
+    expect(listPathFrom({ listSearch: '//evil.example' })).toBe('/')
   })
 })

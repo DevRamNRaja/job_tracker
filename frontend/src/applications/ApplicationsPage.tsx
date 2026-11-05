@@ -134,7 +134,10 @@ export function ApplicationsPage() {
           style={{ opacity: list.isPlaceholderData ? 0.6 : 1 }}
           aria-busy={list.isPlaceholderData}
         >
-          <ApplicationsTable items={list.data.items} />
+          <ApplicationsTable
+            items={list.data.items}
+            listSearch={searchParams.size > 0 ? `?${searchParams}` : ''}
+          />
           <Pagination
             page={listState.page}
             total={list.data.total}
