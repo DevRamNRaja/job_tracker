@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { ApplicationsTable } from './ApplicationsTable'
@@ -22,6 +22,8 @@ export function ApplicationsPage() {
   const listState = readListState(searchParams)
   const list = useApplicationList(listState)
   const hasFilters = listState.status !== null || listState.search !== ''
+  // Passed along in links, so "All applications" on later pages returns to this exact view.
+  const listSearch = searchParams.size > 0 ? `?${searchParams}` : ''
 
   /** Any change of filter, search or sort starts again at page 1. */
   function updateList(changes: Partial<ListState>) {
@@ -36,7 +38,12 @@ export function ApplicationsPage() {
 
   return (
     <>
-      <h1 className="h3 mb-4">Applications</h1>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h1 className="h3 mb-0">Applications</h1>
+        <Link className="btn btn-primary" to="/applications/new" state={{ listSearch }}>
+          Add application
+        </Link>
+      </div>
 
       <div className="row g-2 mb-3">
         <form role="search" className="col-md-6 d-flex gap-2" onSubmit={handleSearch}>
@@ -104,7 +111,9 @@ export function ApplicationsPage() {
           </button>
         </div>
       ) : list.data.total === 0 && !hasFilters ? (
-        <p className="text-body-secondary">No applications yet.</p>
+        <p className="text-body-secondary">
+          No applications yet. <Link to="/applications/new">Add your first one</Link>
+        </p>
       ) : list.data.total === 0 ? (
         <p className="text-body-secondary">
           No applications match these filters.{' '}
@@ -134,10 +143,7 @@ export function ApplicationsPage() {
           style={{ opacity: list.isPlaceholderData ? 0.6 : 1 }}
           aria-busy={list.isPlaceholderData}
         >
-          <ApplicationsTable
-            items={list.data.items}
-            listSearch={searchParams.size > 0 ? `?${searchParams}` : ''}
-          />
+          <ApplicationsTable items={list.data.items} listSearch={listSearch} />
           <Pagination
             page={listState.page}
             total={list.data.total}
