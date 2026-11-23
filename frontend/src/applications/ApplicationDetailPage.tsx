@@ -3,22 +3,21 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { ApiError } from '../api/errors'
 import { LoadingSpinner } from '../components/LoadingSpinner'
+import { ApplicationNotFound } from './ApplicationNotFound'
 import { EMPTY, formatDate, formatDateTime, safeExternalUrl } from './format'
+import { isJobId } from './jobId'
 import { listPathFrom } from './listState'
 import { useApplicationDetail, useDeleteApplication } from './queries'
 import { StatusBadge } from './StatusBadge'
 import { StatusHistory } from './StatusHistory'
-
-// The backend's ids are UUIDs. Checking first avoids a request (and a 422) for a broken link.
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function ApplicationDetailPage() {
   const { jobId = '' } = useParams()
   const location = useLocation()
   const backTo = listPathFrom(location.state)
 
-  if (!UUID.test(jobId)) {
-    return <NotFound backTo={backTo} />
+  if (!isJobId(jobId)) {
+    return <ApplicationNotFound backTo={backTo} />
   }
   // key: a different id gets fresh page state (e.g. the delete confirmation closes).
   return <ApplicationDetail key={jobId} jobId={jobId} backTo={backTo} />
@@ -36,7 +35,7 @@ function ApplicationDetail({ jobId, backTo }: { jobId: string; backTo: string })
   if (detail.isError) {
     if (detail.error instanceof ApiError && detail.error.status === 404) {
       // Also the answer for another user's application: the backend does not reveal it exists.
-      return <NotFound backTo={backTo} />
+      return <ApplicationNotFound backTo={backTo} />
     }
     return (
       <div className="alert alert-warning" role="alert">
@@ -134,13 +133,23 @@ function ApplicationDetail({ jobId, backTo }: { jobId: string; backTo: string })
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          className="btn btn-outline-danger"
-          onClick={() => setConfirmingDelete(true)}
-        >
-          Delete
-        </button>
+        <div className="d-flex gap-2">
+          {/* The list's filters travel along, so "All applications" still returns to them. */}
+          <Link
+            className="btn btn-primary"
+            to={`/applications/${jobId}/edit`}
+            state={{ listSearch: backTo.slice(1) }}
+          >
+            Edit
+          </Link>
+          <button
+            type="button"
+            className="btn btn-outline-danger"
+            onClick={() => setConfirmingDelete(true)}
+          >
+            Delete
+          </button>
+        </div>
       )}
     </>
   )
@@ -159,17 +168,5 @@ function TextSection({ title, text }: { title: string; text: string | null }) {
         <p className="text-body-secondary mb-0">{EMPTY}</p>
       )}
     </section>
-  )
-}
-
-function NotFound({ backTo }: { backTo: string }) {
-  return (
-    <>
-      <h1 className="h3">Application not found</h1>
-      <p>It may have been deleted.</p>
-      <p>
-        <Link to={backTo}>← All applications</Link>
-      </p>
-    </>
   )
 }
